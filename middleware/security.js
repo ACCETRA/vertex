@@ -13,6 +13,7 @@ const createRateLimit = (windowMs, max, message) => {
     },
     standardHeaders: true,
     legacyHeaders: false,
+    skip: () => process.env.NODE_ENV === 'test',
   });
 };
 
@@ -107,56 +108,11 @@ const sanitizeInput = (req, res, next) => {
   next();
 };
 
-// File upload security middleware
-const validateFileUpload = (req, res, next) => {
-  if (!req.files || Object.keys(req.files).length === 0) {
-    return next();
-  }
-
-  const allowedTypes = process.env.ALLOWED_FILE_TYPES ?
-    process.env.ALLOWED_FILE_TYPES.split(',') :
-    ['.glb', '.gltf', '.obj', '.fbx', '.png', '.jpg', '.jpeg', '.gif'];
-
-  const maxSize = parseInt(process.env.MAX_FILE_SIZE) || 10485760; // 10MB default
-
-  for (let fieldName in req.files) {
-    const file = req.files[fieldName];
-
-    // Check file size
-    if (file.size > maxSize) {
-      return res.status(400).json({
-        error: 'File too large',
-        message: `File size exceeds maximum allowed size of ${maxSize / 1024 / 1024}MB`
-      });
-    }
-
-    // Check file extension
-    const fileExt = '.' + file.name.split('.').pop().toLowerCase();
-    if (!allowedTypes.includes(fileExt)) {
-      return res.status(400).json({
-        error: 'Invalid file type',
-        message: `File type ${fileExt} is not allowed. Allowed types: ${allowedTypes.join(', ')}`
-      });
-    }
-
-    // Additional security checks
-    if (file.name.includes('..') || file.name.includes('/') || file.name.includes('\\')) {
-      return res.status(400).json({
-        error: 'Invalid filename',
-        message: 'Filename contains invalid characters'
-      });
-    }
-  }
-
-  next();
-};
-
 module.exports = {
   apiLimiter,
   authLimiter,
   uploadLimiter,
   securityHeaders,
   corsOptions,
-  sanitizeInput,
-  validateFileUpload
+  sanitizeInput
 };

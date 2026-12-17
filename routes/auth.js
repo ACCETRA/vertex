@@ -3,13 +3,16 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
 const { asyncHandler } = require('../middleware/errorHandler');
-const { validateSignup, validateLogin, validateProfileUpdate, validateIdParam } = require('../middleware/validation');
+const { validateSignup, validateLogin, validateProfileUpdate, validateUserIdParam } = require('../middleware/validation');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'your-super-secret-jwt-key-change-this-in-production';
+const JWT_SECRET = process.env.JWT_SECRET ||
+  (process.env.NODE_ENV === 'production' ? null : 'dev-only-insecure-secret');
+// A known fallback secret would let anyone forge tokens, so production must set one.
+if (!JWT_SECRET) throw new Error('JWT_SECRET must be set when NODE_ENV=production');
 
 // Signup
-router.post('/signup', validateSignup, asyncHandler(async (req, res) => {
+router.post('/signup', validateSignup, asyncHandler(async (req, res, next) => {
   const { username, email, password, accountType, bio, profilePic } = req.body;
 
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -22,7 +25,7 @@ router.post('/signup', validateSignup, asyncHandler(async (req, res) => {
         if (err.code === 'SQLITE_CONSTRAINT') {
           return res.status(400).json({ error: 'Username or email already exists' });
         }
-        throw err; // Let error handler deal with it
+        return next(err);
       }
 
       const token = jwt.sign(
@@ -47,11 +50,11 @@ router.post('/signup', validateSignup, asyncHandler(async (req, res) => {
 }));
 
 // Login
-router.post('/login', validateLogin, asyncHandler(async (req, res) => {
+router.post('/login', validateLogin, asyncHandler(async (req, res, next) => {
   const { email, password } = req.body;
 
   db.get('SELECT id, username, email, password, account_type, bio, profile_pic FROM users WHERE email = ?', [email], async (err, user) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!user) return res.status(401).json({ error: 'Invalid email or password' });
 
     const validPassword = await bcrypt.compare(password, user.password);
@@ -98,11 +101,11 @@ const verifyToken = (req, res, next) => {
 };
 
 // Get user profile
-router.get('/profile/:userId', validateIdParam, asyncHandler(async (req, res) => {
+router.get('/profile/:userId', validateUserIdParam, asyncHandler(async (req, res, next) => {
   const userId = req.params.userId;
 
   db.get('SELECT id, username, bio, profile_pic, account_type, created_at FROM users WHERE id = ?', [userId], (err, user) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!user) return res.status(404).json({ error: 'User not found' });
 
     res.json({
@@ -117,16 +120,16 @@ router.get('/profile/:userId', validateIdParam, asyncHandler(async (req, res) =>
 }));
 
 // Update user profile
-router.put('/profile', verifyToken, validateProfileUpdate, asyncHandler(async (req, res) => {
+router.put('/profile', verifyToken, validateProfileUpdate, asyncHandler(async (req, res, next) => {
   const { bio, profilePic } = req.body;
   const userId = req.user.id;
 
   db.run('UPDATE users SET bio = ?, profile_pic = ? WHERE id = ?', [bio, profilePic, userId], function(err) {
-    if (err) throw err;
+    if (err) return next(err);
     if (this.changes === 0) return res.status(404).json({ error: 'User not found' });
 
     res.json({ message: 'Profile updated successfully' });
   });
 }));
 
-module.exports = { router, verifyToken };
+module.exports = { router, verifyToken, JWT_SECRET };

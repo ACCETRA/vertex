@@ -28,7 +28,8 @@ if (process.env.NODE_ENV !== 'production') {
 }
 
 // Global error handler middleware
-const errorHandler = (err, req, res) => {
+// Express only treats 4-argument middleware as an error handler.
+const errorHandler = (err, req, res, _next) => {
   // Log the error
   logger.error('Unhandled error:', {
     error: err.message,
@@ -37,7 +38,6 @@ const errorHandler = (err, req, res) => {
     method: req.method,
     ip: req.ip,
     userAgent: req.get('User-Agent'),
-    body: req.body,
     query: req.query,
     params: req.params
   });
@@ -61,6 +61,10 @@ const errorHandler = (err, req, res) => {
     });
   }
 
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ error: 'Upload Error', message: err.message });
+  }
+
   if (err.code === 'SQLITE_CONSTRAINT') {
     return res.status(400).json({
       error: 'Database Constraint Error',
@@ -77,7 +81,7 @@ const errorHandler = (err, req, res) => {
 
   // Default error response
   const statusCode = err.statusCode || err.status || 500;
-  const message = isDevelopment ? err.message : 'Internal Server Error';
+  const message = statusCode < 500 || isDevelopment ? err.message : 'Internal Server Error';
 
   res.status(statusCode).json({
     error: 'Server Error',

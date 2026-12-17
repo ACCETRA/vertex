@@ -11,7 +11,14 @@ A full-stack 3D marketplace application built with Node.js, Express, SQLite, and
 - 🔍 Advanced search and filtering
 - 📱 Responsive design
 - 🐳 Docker support
-- 📊 Production-ready with security features
+- 📊 Security hardening: Helmet headers, rate limits, input validation
+
+## Status
+
+The **backend API is complete and tested**: accounts, uploads, likes, comments,
+messages and authenticated real-time sockets (`npm test`). The **web interface**
+in `public/index.html` is still a design demo. Its login, upload, feed and
+chat use simulated data and are not yet connected to the API.
 
 ## Quick Start
 
@@ -25,7 +32,7 @@ A full-stack 3D marketplace application built with Node.js, Express, SQLite, and
 1. Clone the repository:
 ```bash
 git clone <repository-url>
-cd 3d-marketplace
+cd vertex
 ```
 
 2. Install dependencies:
@@ -62,7 +69,7 @@ NODE_ENV=development
 PORT=3000
 
 # JWT Configuration
-JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+JWT_SECRET=replace-with-a-long-random-string  # required when NODE_ENV=production
 
 # Database Configuration
 DB_PATH=./marketplace.db
@@ -151,9 +158,10 @@ pm2 startup
 
 ## Security Features
 
-- JWT authentication with expiration
+- JWT authentication with expiration (`JWT_SECRET` is required in production)
+- Socket.io connections require a JWT; the message sender is taken from the token
 - Input validation and sanitization
-- Rate limiting
+- Rate limiting on login, signup and uploads
 - CORS protection
 - Security headers (Helmet)
 - File upload validation
@@ -168,7 +176,7 @@ pm2 startup
 - `npm run dev` - Start development server with nodemon
 - `npm run init-db` - Initialize database
 - `npm run migrate` - Run database migrations
-- `npm test` - Run tests (placeholder)
+- `npm test` - Run the API integration tests (auth, uploads, likes, comments, messages, sockets) against a temporary database
 - `npm run build` - Build for production (no-op for this project)
 
 ### Project Structure
@@ -178,6 +186,7 @@ pm2 startup
 │   ├── validation.js    # Input validation rules
 │   ├── security.js      # Security middleware
 │   └── errorHandler.js  # Error handling and logging
+├── test/                # API integration tests (node --test)
 ├── routes/              # API route handlers
 │   ├── auth.js
 │   ├── products.js

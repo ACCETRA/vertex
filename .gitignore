@@ -74,3 +74,9 @@ build/
 
 # PM2
 ecosystem.config.js
+
+# SQLite runtime files
+*.db
+*.db-shm
+*.db-wal
+.vs/

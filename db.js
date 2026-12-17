@@ -35,16 +35,6 @@ db.on('error', (err) => {
   logger.error('Database error:', err);
 });
 
-// Graceful database shutdown
-process.on('exit', () => {
-  logger.info('Closing database connection...');
-  db.close((err) => {
-    if (err) {
-      logger.error('Error closing database:', err);
-    } else {
-      logger.info('Database connection closed');
-    }
-  });
-});
+// Shutdown closes the DB in server.js; an 'exit' handler can't run async close safely.
 
 module.exports = db;
