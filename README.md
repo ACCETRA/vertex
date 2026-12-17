@@ -131,6 +131,14 @@ LOG_LEVEL=info
 - `POST /api/likes/:portfolioId` - Like product
 - `DELETE /api/likes/:portfolioId` - Unlike product
 
+## Hosting
+
+Run it anywhere that keeps a disk and long-lived connections: Docker,
+Railway (`railway.json`) or Render (`render.yaml`), with `DB_PATH` and
+`UPLOAD_PATH` on a persistent volume. Serverless hosts such as Vercel don't
+fit: the SQLite file and uploads would be wiped between requests, and
+Socket.io needs a server that stays running.
+
 ## Docker Deployment
 
 ### Using Docker Compose

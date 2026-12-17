@@ -183,6 +183,6 @@ if (require.main === module) {
   });
 }
 
-// Vercel and the tests import the app instead of starting the server.
+// The tests import the app instead of starting the server.
 module.exports = app;
 module.exports.server = server;
