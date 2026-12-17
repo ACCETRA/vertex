@@ -72,8 +72,14 @@ app.use(express.static(path.join(__dirname, 'public'), {
   etag: true
 }));
 
+// three.js r128 and its classic (non-module) loaders, served same-origin for the CSP
+app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules', 'three'), {
+  maxAge: '7d',
+  index: false
+}));
+
 // Serve uploaded files with caching
-app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
+app.use('/uploads', express.static(path.resolve(process.env.UPLOAD_PATH || path.join(__dirname, 'uploads')), {
   maxAge: '7d',
   etag: true
 }));

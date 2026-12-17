@@ -51,11 +51,11 @@ router.get('/:portfolioId/users', validatePortfolioIdParam, asyncHandler(async (
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
     const query = `
-      SELECT u.id, u.username, u.bio, u.profile_pic, l.created_at as liked_at
+      SELECT u.id, u.username, u.bio, u.profile_pic
       FROM likes l
       JOIN users u ON l.user_id = u.id
       WHERE l.product_id = ?
-      ORDER BY l.created_at DESC
+      ORDER BY l.id DESC
       LIMIT ? OFFSET ?
     `;
 
@@ -152,12 +152,12 @@ router.get('/user/:userId/products', verifyToken, validateUserIdParam, asyncHand
   }
 
   const query = `
-    SELECT p.*, u.username as seller_username, l.created_at as liked_at
+    SELECT p.*, u.username as seller_username
     FROM likes l
     JOIN products p ON l.product_id = p.id
     JOIN users u ON p.seller_id = u.id
     WHERE l.user_id = ?
-    ORDER BY l.created_at DESC
+    ORDER BY l.id DESC
     LIMIT ? OFFSET ?
   `;
 

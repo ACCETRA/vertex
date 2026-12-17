@@ -15,10 +15,15 @@ A full-stack 3D marketplace application built with Node.js, Express, SQLite, and
 
 ## Status
 
-The **backend API is complete and tested**: accounts, uploads, likes, comments,
-messages and authenticated real-time sockets (`npm test`). The **web interface**
-in `public/index.html` is still a design demo. Its login, upload, feed and
-chat use simulated data and are not yet connected to the API.
+The **backend API and the web app are complete and tested** (`npm test`).
+The web client (`public/index.html` + `public/app.js`, served at `/`) is wired
+to the API: sign up and log in (the session survives a reload), browse and
+search the feed, like, comment, upload (sellers), preview models in a 3D
+viewer (GLB/GLTF/OBJ and images; FBX is download-only), and message creators
+in real time over Socket.io.
+
+Not built yet: purchasing/orders and the AI tools. Both show "coming soon"
+in the app.
 
 ## Quick Start
 
@@ -80,6 +85,7 @@ MAX_FILE_SIZE=10485760
 ALLOWED_FILE_TYPES=.glb,.gltf,.obj,.fbx,.png,.jpg,.jpeg,.gif
 
 # CORS Configuration
+# Other sites allowed to call the API from a browser (the bundled web app needs no entry)
 CORS_ORIGIN=http://localhost:3000
 
 # Rate Limiting
@@ -95,6 +101,7 @@ LOG_LEVEL=info
 ### Authentication
 - `POST /api/auth/signup` - User registration
 - `POST /api/auth/login` - User login
+- `GET /api/auth/me` - Current user (restores a saved session)
 - `GET /api/auth/profile/:userId` - Get user profile
 - `PUT /api/auth/profile` - Update user profile
 

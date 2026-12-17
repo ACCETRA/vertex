@@ -26,6 +26,7 @@
     "multer": "^1.4.5-lts.1",
     "socket.io": "^4.7.5",
     "sqlite3": "^5.1.6",
+    "three": "^0.128.0",
     "winston": "^3.11.0"
   },
   "devDependencies": {

@@ -100,6 +100,23 @@ const verifyToken = (req, res, next) => {
   }
 };
 
+// Current user, so the web app can restore a session from a stored token
+router.get('/me', verifyToken, asyncHandler(async (req, res, next) => {
+  db.get('SELECT id, username, email, account_type, bio, profile_pic, created_at FROM users WHERE id = ?', [req.user.id], (err, user) => {
+    if (err) return next(err);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+    res.json({
+      id: user.id,
+      username: user.username,
+      email: user.email,
+      accountType: user.account_type,
+      bio: user.bio,
+      profilePic: user.profile_pic,
+      createdAt: user.created_at
+    });
+  });
+}));
+
 // Get user profile
 router.get('/profile/:userId', validateUserIdParam, asyncHandler(async (req, res, next) => {
   const userId = req.params.userId;
@@ -124,7 +141,8 @@ router.put('/profile', verifyToken, validateProfileUpdate, asyncHandler(async (r
   const { bio, profilePic } = req.body;
   const userId = req.user.id;
 
-  db.run('UPDATE users SET bio = ?, profile_pic = ? WHERE id = ?', [bio, profilePic, userId], function(err) {
+  // COALESCE keeps fields the request leaves out
+  db.run('UPDATE users SET bio = COALESCE(?, bio), profile_pic = COALESCE(?, profile_pic) WHERE id = ?', [bio ?? null, profilePic ?? null, userId], function(err) {
     if (err) return next(err);
     if (this.changes === 0) return res.status(404).json({ error: 'User not found' });
 
