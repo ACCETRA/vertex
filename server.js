@@ -5,7 +5,8 @@ const compression = require('compression');
 const path = require('path');
 const http = require('http');
 const socketIo = require('socket.io');
-const { router: authRoutes } = require('./routes/auth');
+const jwt = require('jsonwebtoken');
+const { router: authRoutes, JWT_SECRET } = require('./routes/auth');
 const productRoutes = require('./routes/products');
 const messageRoutes = require('./routes/messages');
 const commentRoutes = require('./routes/comments');
@@ -19,8 +20,7 @@ const {
   uploadLimiter,
   securityHeaders,
   corsOptions,
-  sanitizeInput,
-  validateFileUpload
+  sanitizeInput
 } = require('./middleware/security');
 
 const {
@@ -82,30 +82,39 @@ app.use('/uploads', express.static(path.join(__dirname, 'uploads'), {
 app.get('/health', healthCheck);
 
 // API Routes with specific rate limiting
-app.use('/api/auth', authLimiter, authRoutes);
-app.use('/api/products', uploadLimiter, productRoutes);
+// Strict limits only where brute force or storage abuse matters, not on browsing.
+app.use(['/api/auth/login', '/api/auth/signup'], authLimiter);
+app.post('/api/products/upload', uploadLimiter);
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/comments', commentRoutes);
 app.use('/api/likes', likeRoutes);
 
-// File upload validation for all routes
-app.use('/api/products/upload', validateFileUpload);
 
 // Serve the main HTML file
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Socket.io for real-time messaging
+// Socket.io for real-time messaging: the sender comes from the JWT, never from the client payload.
+io.use((socket, next) => {
+  try {
+    socket.user = jwt.verify(socket.handshake.auth?.token || '', JWT_SECRET);
+    next();
+  } catch {
+    next(new Error('Authentication required'));
+  }
+});
+
 io.on('connection', (socket) => {
-  console.log('User connected:', socket.id);
+  const senderId = socket.user.id;
+  socket.join(String(senderId));
 
-  socket.on('join', (userId) => {
-    socket.join(userId);
-  });
-
-  socket.on('sendMessage', (data) => {
-    const { senderId, receiverId, text } = data;
+  socket.on('sendMessage', (data = {}) => {
+    const receiverId = parseInt(data.receiverId, 10);
+    const text = typeof data.text === 'string' ? data.text.trim() : '';
+    if (!receiverId || !text || text.length > 1000) return;
     // Save to DB
     db.run('INSERT INTO messages (sender_id, receiver_id, text) VALUES (?, ?, ?)', [senderId, receiverId, text], function(err) {
       if (err) {
@@ -113,14 +122,11 @@ io.on('connection', (socket) => {
         return;
       }
       const message = { id: this.lastID, sender_id: senderId, receiver_id: receiverId, text, sent_at: new Date() };
-      io.to(receiverId).emit('receiveMessage', message);
-      io.to(senderId).emit('receiveMessage', message);
+      io.to(String(receiverId)).emit('receiveMessage', message);
+      io.to(String(senderId)).emit('receiveMessage', message);
     });
   });
 
-  socket.on('disconnect', () => {
-    console.log('User disconnected:', socket.id);
-  });
 });
 
 // Error handling middleware (must be last)
@@ -165,10 +171,12 @@ process.on('unhandledRejection', (reason, promise) => {
   process.exit(1);
 });
 
-server.listen(PORT, () => {
-  logger.info(`Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
-});
-// For Vercel deployment
-if (process.env.VERCEL) {
-  module.exports = app;
+if (require.main === module) {
+  server.listen(PORT, () => {
+    logger.info(`Server running on port ${PORT} in ${process.env.NODE_ENV || 'development'} mode`);
+  });
 }
+
+// Vercel and the tests import the app instead of starting the server.
+module.exports = app;
+module.exports.server = server;

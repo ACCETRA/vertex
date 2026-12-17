@@ -38,7 +38,7 @@ const fileFilter = (req, file, cb) => {
   if (allowedTypes.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error(`File type ${ext} is not allowed. Allowed types: ${allowedTypes.join(', ')}`), false);
+    cb(Object.assign(new Error(`File type ${ext} is not allowed. Allowed types: ${allowedTypes.join(', ')}`), { status: 400 }), false);
   }
 };
 
@@ -52,7 +52,7 @@ const upload = multer({
 });
 
 // Get all products with pagination and filtering
-router.get('/', asyncHandler(async (req, res) => {
+router.get('/', asyncHandler(async (req, res, next) => {
   const { page = 1, limit = 20, category, search, seller } = req.query;
   const offset = (page - 1) * limit;
 
@@ -92,7 +92,7 @@ router.get('/', asyncHandler(async (req, res) => {
   params.push(limit, offset);
 
   db.all(query, params, (err, rows) => {
-    if (err) throw err;
+    if (err) return next(err);
 
     // Get total count for pagination
     let countQuery = 'SELECT COUNT(*) as total FROM products p JOIN users u ON p.seller_id = u.id';
@@ -101,7 +101,7 @@ router.get('/', asyncHandler(async (req, res) => {
     }
 
     db.get(countQuery, params.slice(0, -2), (err, countResult) => {
-      if (err) throw err;
+      if (err) return next(err);
 
       res.json({
         products: rows,
@@ -117,7 +117,7 @@ router.get('/', asyncHandler(async (req, res) => {
 }));
 
 // Get single product by ID
-router.get('/:id', validateIdParam, asyncHandler(async (req, res) => {
+router.get('/:id', validateIdParam, asyncHandler(async (req, res, next) => {
   const productId = req.params.id;
 
   db.get(`
@@ -131,7 +131,7 @@ router.get('/:id', validateIdParam, asyncHandler(async (req, res) => {
     WHERE p.id = ?
     GROUP BY p.id
   `, [productId], (err, product) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!product) return res.status(404).json({ error: 'Product not found' });
 
     res.json(product);
@@ -139,7 +139,7 @@ router.get('/:id', validateIdParam, asyncHandler(async (req, res) => {
 }));
 
 // Upload product
-router.post('/upload', verifyToken, upload.single('model'), validateProductUpload, asyncHandler(async (req, res) => {
+router.post('/upload', verifyToken, upload.single('model'), validateProductUpload, asyncHandler(async (req, res, next) => {
   if (req.user.accountType !== 'seller') {
     return res.status(403).json({ error: 'Only sellers can upload products' });
   }
@@ -158,7 +158,7 @@ router.post('/upload', verifyToken, upload.single('model'), validateProductUploa
     'INSERT INTO products (title, description, price, category, dimension, tags, file_path, thumbnail_path, seller_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
     [title, description || null, parseFloat(price), category, dimension || '3D', tags || null, filePath, thumbnailPath, req.user.id],
     function(err) {
-      if (err) throw err;
+      if (err) return next(err);
 
       res.status(201).json({
         id: this.lastID,
@@ -170,13 +170,13 @@ router.post('/upload', verifyToken, upload.single('model'), validateProductUploa
 }));
 
 // Update product
-router.put('/:id', verifyToken, validateIdParam, validateProductUpload, asyncHandler(async (req, res) => {
+router.put('/:id', verifyToken, validateIdParam, validateProductUpload, asyncHandler(async (req, res, next) => {
   const productId = req.params.id;
   const { title, description, price, category, dimension, tags } = req.body;
 
   // Check if user owns the product
   db.get('SELECT seller_id FROM products WHERE id = ?', [productId], (err, product) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!product) return res.status(404).json({ error: 'Product not found' });
     if (product.seller_id !== req.user.id) return res.status(403).json({ error: 'Not authorized to update this product' });
 
@@ -184,7 +184,7 @@ router.put('/:id', verifyToken, validateIdParam, validateProductUpload, asyncHan
       'UPDATE products SET title = ?, description = ?, price = ?, category = ?, dimension = ?, tags = ? WHERE id = ?',
       [title, description || null, parseFloat(price), category, dimension || '3D', tags || null, productId],
       function(err) {
-        if (err) throw err;
+        if (err) return next(err);
         if (this.changes === 0) return res.status(404).json({ error: 'Product not found' });
 
         res.json({ message: 'Product updated successfully' });
@@ -194,12 +194,12 @@ router.put('/:id', verifyToken, validateIdParam, validateProductUpload, asyncHan
 }));
 
 // Delete product
-router.delete('/:id', verifyToken, validateIdParam, asyncHandler(async (req, res) => {
+router.delete('/:id', verifyToken, validateIdParam, asyncHandler(async (req, res, next) => {
   const productId = req.params.id;
 
   // Check if user owns the product
   db.get('SELECT seller_id, file_path FROM products WHERE id = ?', [productId], (err, product) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!product) return res.status(404).json({ error: 'Product not found' });
     if (product.seller_id !== req.user.id) return res.status(403).json({ error: 'Not authorized to delete this product' });
 
@@ -209,7 +209,7 @@ router.delete('/:id', verifyToken, validateIdParam, asyncHandler(async (req, res
     }
 
     db.run('DELETE FROM products WHERE id = ?', [productId], function(err) {
-      if (err) throw err;
+      if (err) return next(err);
       if (this.changes === 0) return res.status(404).json({ error: 'Product not found' });
 
       res.json({ message: 'Product deleted successfully' });
@@ -218,8 +218,8 @@ router.delete('/:id', verifyToken, validateIdParam, asyncHandler(async (req, res
 }));
 
 // Get products by seller
-router.get('/seller/:sellerId', validateIdParam, asyncHandler(async (req, res) => {
-  const sellerId = req.params.sellerId;
+router.get('/seller/:id', validateIdParam, asyncHandler(async (req, res, next) => {
+  const sellerId = req.params.id;
 
   db.all(`
     SELECT p.*, COUNT(DISTINCT l.id) as likes_count, COUNT(DISTINCT c.id) as comments_count
@@ -230,7 +230,7 @@ router.get('/seller/:sellerId', validateIdParam, asyncHandler(async (req, res) =
     GROUP BY p.id
     ORDER BY p.created_at DESC
   `, [sellerId], (err, rows) => {
-    if (err) throw err;
+    if (err) return next(err);
     res.json(rows);
   });
 }));
