@@ -7,7 +7,7 @@ const { validateMessage, validateIdParam } = require('../middleware/validation')
 const router = express.Router();
 
 // Get messages for user with pagination
-router.get('/', verifyToken, asyncHandler(async (req, res) => {
+router.get('/', verifyToken, asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
   const { page = 1, limit = 50, conversation } = req.query;
   const offset = (page - 1) * limit;
@@ -21,7 +21,7 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
     JOIN users su ON m.sender_id = su.id
     JOIN users ru ON m.receiver_id = ru.id
     LEFT JOIN products p ON m.product_id = p.id
-    WHERE m.receiver_id = ? OR m.sender_id = ?
+    WHERE (m.receiver_id = ? OR m.sender_id = ?)
   `;
 
   const params = [userId, userId];
@@ -36,13 +36,13 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
   params.push(limit, offset);
 
   db.all(query, params, (err, messages) => {
-    if (err) throw err;
+    if (err) return next(err);
 
     // Get total count for pagination
     let countQuery = `
       SELECT COUNT(*) as total
       FROM messages m
-      WHERE m.receiver_id = ? OR m.sender_id = ?
+      WHERE (m.receiver_id = ? OR m.sender_id = ?)
     `;
     const countParams = [userId, userId];
 
@@ -52,7 +52,7 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
     }
 
     db.get(countQuery, countParams, (err, countResult) => {
-      if (err) throw err;
+      if (err) return next(err);
 
       res.json({
         messages: messages.reverse(), // Reverse to show chronological order
@@ -68,7 +68,7 @@ router.get('/', verifyToken, asyncHandler(async (req, res) => {
 }));
 
 // Get conversations (unique users the current user has messaged with)
-router.get('/conversations', verifyToken, asyncHandler(async (req, res) => {
+router.get('/conversations', verifyToken, asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
 
   const query = `
@@ -105,25 +105,25 @@ router.get('/conversations', verifyToken, asyncHandler(async (req, res) => {
   `;
 
   db.all(query, [userId, userId, userId, userId, userId, userId, userId, userId, userId], (err, conversations) => {
-    if (err) throw err;
+    if (err) return next(err);
     res.json(conversations);
   });
 }));
 
 // Send message
-router.post('/', verifyToken, validateMessage, asyncHandler(async (req, res) => {
+router.post('/', verifyToken, validateMessage, asyncHandler(async (req, res, next) => {
   const { receiverId, productId, text } = req.body;
   const senderId = req.user.id;
 
   // Verify receiver exists
   db.get('SELECT id FROM users WHERE id = ?', [receiverId], (err, receiver) => {
-    if (err) throw err;
+    if (err) return next(err);
     if (!receiver) return res.status(404).json({ error: 'Receiver not found' });
 
     // If productId is provided, verify it exists and user has access
     if (productId) {
       db.get('SELECT id FROM products WHERE id = ?', [productId], (err, product) => {
-        if (err) throw err;
+        if (err) return next(err);
         if (!product) return res.status(404).json({ error: 'Product not found' });
 
         insertMessage();
@@ -137,7 +137,7 @@ router.post('/', verifyToken, validateMessage, asyncHandler(async (req, res) => 
         'INSERT INTO messages (sender_id, receiver_id, product_id, text) VALUES (?, ?, ?, ?)',
         [senderId, receiverId, productId || null, text],
         function(err) {
-          if (err) throw err;
+          if (err) return next(err);
 
           // Get the inserted message with user details
           db.get(`
@@ -151,7 +151,7 @@ router.post('/', verifyToken, validateMessage, asyncHandler(async (req, res) => 
             LEFT JOIN products p ON m.product_id = p.id
             WHERE m.id = ?
           `, [this.lastID], (err, message) => {
-            if (err) throw err;
+            if (err) return next(err);
 
             res.status(201).json({
               message: message,
@@ -165,9 +165,9 @@ router.post('/', verifyToken, validateMessage, asyncHandler(async (req, res) => 
 }));
 
 // Mark messages as read
-router.put('/read/:conversationId', verifyToken, validateIdParam, asyncHandler(async (req, res) => {
+router.put('/read/:id', verifyToken, validateIdParam, asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
-  const conversationId = req.params.conversationId;
+  const conversationId = req.params.id;
 
   // Update messages from conversation partner to mark as read
   // Note: This is a simplified approach. In a real app, you might want a 'read' status column
@@ -175,7 +175,7 @@ router.put('/read/:conversationId', verifyToken, validateIdParam, asyncHandler(a
     'UPDATE messages SET sent_at = sent_at WHERE receiver_id = ? AND sender_id = ?',
     [userId, conversationId],
     function(err) {
-      if (err) throw err;
+      if (err) return next(err);
       res.json({ message: 'Messages marked as read' });
     }
   );
