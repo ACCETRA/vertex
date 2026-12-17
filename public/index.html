@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="data:,">
     <title>Vertex - Premium 3D Art Marketplace</title>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -390,6 +391,29 @@
         #viewer-canvas {
             width: 100%;
             height: 100%;
+            display: block;
+        }
+
+        .viewer-content { display: flex; background: #1e1e2e; }
+        .viewer-stage { flex: 1; position: relative; min-width: 0; }
+        .viewer-note {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            color: #fff; background: rgba(0,0,0,0.6); padding: 12px 18px; border-radius: 8px; text-align: center;
+        }
+        .viewer-panel {
+            width: 360px; overflow-y: auto; padding: 24px; background: var(--card-bg); color: var(--text-color, inherit);
+        }
+        .viewer-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .viewer-actions a { text-decoration: none; }
+        .comment-form { display: flex; gap: 8px; margin-bottom: 12px; }
+        .comment-form input { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid rgba(100,116,139,0.3); background: transparent; color: inherit; }
+        .comment { padding: 10px 0; border-bottom: 1px solid rgba(100,116,139,0.2); }
+        .comment strong { margin-right: 6px; }
+        .upload-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        @media (max-width: 768px) {
+            .viewer-content { flex-direction: column; }
+            .viewer-stage { flex: none; height: 45%; }
+            .viewer-panel { width: 100%; flex: 1; }
         }
 
         /* Search and filter */
@@ -1174,13 +1198,13 @@
     <!-- Auth Modal -->
     <div id="auth-modal" class="modal">
         <div class="modal-content">
-            <button class="modal-close" onclick="closeAuthModal()" aria-label="Close authentication modal">×</button>
+            <button class="modal-close" data-action="closeAuth" aria-label="Close authentication modal">×</button>
             <h2>Welcome to Vertex</h2>
             <p style="color: var(--text-light); margin-bottom: 20px;">Join our community of 3D artists and enthusiasts</p>
             
             <div class="tab-container">
-                <button class="tab-btn active" onclick="switchTab('login')">Login</button>
-                <button class="tab-btn" onclick="switchTab('signup')">Sign Up</button>
+                <button class="tab-btn active" data-action="tab" data-arg="login">Login</button>
+                <button class="tab-btn" data-action="tab" data-arg="signup">Sign Up</button>
             </div>
             
             <div id="login-form">
@@ -1192,7 +1216,7 @@
                     <label for="login-password">Password</label>
                     <input type="password" id="login-password" placeholder="Enter your password" required>
                 </div>
-                <button class="auth-btn" onclick="login()">
+                <button class="auth-btn" data-action="login">
                     <i class="fas fa-sign-in-alt"></i> Login
                 </button>
                 <div id="login-error" class="error"></div>
@@ -1222,7 +1246,7 @@
                     <label for="signup-bio">Bio</label>
                     <textarea id="signup-bio" rows="3" placeholder="Tell us about yourself..."></textarea>
                 </div>
-                <button class="auth-btn" onclick="signup()">
+                <button class="auth-btn" data-action="signup">
                     <i class="fas fa-user-plus"></i> Create Account
                 </button>
                 <div id="signup-error" class="error"></div>
@@ -1233,10 +1257,22 @@
     <!-- 3D Viewer Modal -->
     <div id="viewer-modal" class="viewer-modal hidden">
         <div class="viewer-content">
-            <button class="viewer-close" onclick="closeViewer()">
+            <button class="viewer-close" data-action="closeViewer" aria-label="Close viewer">
                 <i class="fas fa-times"></i>
             </button>
-            <canvas id="viewer-canvas"></canvas>
+            <div class="viewer-stage">
+                <canvas id="viewer-canvas"></canvas>
+                <p id="viewer-note" class="viewer-note hidden"></p>
+            </div>
+            <aside class="viewer-panel">
+                <div id="viewer-details"></div>
+                <h3 style="margin: 20px 0 10px;">Comments</h3>
+                <div class="comment-form">
+                    <input type="text" id="comment-text" placeholder="Add a comment..." aria-label="Comment" maxlength="500">
+                    <button class="send-btn" data-action="postComment" aria-label="Post comment"><i class="fas fa-paper-plane"></i></button>
+                </div>
+                <div id="comment-list"></div>
+            </aside>
         </div>
     </div>
 
@@ -1259,23 +1295,23 @@
                 </button>
                 
                 <nav class="nav-buttons" id="nav-buttons">
-                    <button class="nav-btn active" onclick="switchView('feed')">
+                    <button class="nav-btn active" data-action="view" data-arg="feed">
                         <i class="fas fa-home"></i> <span>Feed</span>
                     </button>
-                    <button class="nav-btn" onclick="switchView('profile')">
+                    <button class="nav-btn" data-action="view" data-arg="profile">
                         <i class="fas fa-user"></i> <span>Profile</span>
                     </button>
-                    <button class="nav-btn" onclick="switchView('portfolio')">
+                    <button class="nav-btn" data-action="view" data-arg="portfolio">
                         <i class="fas fa-upload"></i> <span>Upload</span>
                     </button>
-                    <button class="nav-btn" onclick="switchView('messages')">
+                    <button class="nav-btn" data-action="view" data-arg="messages">
                         <i class="fas fa-comments"></i> <span>Messages</span>
                     </button>
-                    <button class="nav-btn" onclick="switchView('orders')">
+                    <button class="nav-btn" data-action="view" data-arg="orders">
                         <i class="fas fa-shopping-bag"></i> <span>Orders</span>
                     </button>
-                    <button class="nav-btn" onclick="logout()">
-                        <i class="fas fa-sign-out-alt"></i> <span>Logout</span>
+                    <button class="nav-btn" id="auth-nav-btn" data-action="authNav">
+                        <i class="fas fa-sign-in-alt"></i> <span>Login</span>
                     </button>
                 </nav>
                 
@@ -1296,26 +1332,26 @@
                         </div>
                     </div>
                     <div class="filter-container">
-                        <button class="filter-btn" onclick="filterByDimension('all')">
+                        <button class="filter-btn active" data-action="filter" data-arg="all">
                             <i class="fas fa-th"></i> All
                         </button>
-                        <button class="filter-btn" onclick="filterByDimension('2D')">
+                        <button class="filter-btn" data-action="filter" data-arg="2D">
                             <i class="fas fa-image"></i> 2D
                         </button>
-                        <button class="filter-btn active" onclick="filterByDimension('3D')">
+                        <button class="filter-btn" data-action="filter" data-arg="3D">
                             <i class="fas fa-cube"></i> 3D
                         </button>
-                        <button class="sort-btn" onclick="sortPortfolios('popularity')">
+                        <button class="sort-btn" data-action="sort" data-arg="popularity">
                             <i class="fas fa-fire"></i> Popular
                         </button>
-                        <button class="sort-btn active" onclick="sortPortfolios('recent')">
+                        <button class="sort-btn active" data-action="sort" data-arg="recent">
                             <i class="fas fa-clock"></i> Recent
                         </button>
                     </div>
                 </div>
                 
                 <div class="portfolio-grid" id="portfolio-grid">
-                    <div class="spinner" id="loading-spinner"></div>
+                    <div class="spinner"></div>
                 </div>
 
                 <!-- AI Features Section -->
@@ -1330,7 +1366,7 @@
                             </div>
                             <h4>AI Model Generator</h4>
                             <p>Generate 3D models from text descriptions using advanced AI</p>
-                            <button class="upload-btn" onclick="openAIModelGenerator()">Try Now</button>
+                            <button class="upload-btn" disabled>Coming soon</button>
                         </div>
                         
                         <div class="ai-feature-card">
@@ -1339,7 +1375,7 @@
                             </div>
                             <h4>Smart Texturing</h4>
                             <p>Automatically generate textures and materials for your models</p>
-                            <button class="upload-btn" onclick="openAITexturing()">Try Now</button>
+                            <button class="upload-btn" disabled>Coming soon</button>
                         </div>
                         
                         <div class="ai-feature-card">
@@ -1348,7 +1384,7 @@
                             </div>
                             <h4>Style Transfer</h4>
                             <p>Apply artistic styles to your 3D models with AI</p>
-                            <button class="upload-btn" onclick="openAIStyleTransfer()">Try Now</button>
+                            <button class="upload-btn" disabled>Coming soon</button>
                         </div>
                         
                         <div class="ai-feature-card">
@@ -1357,7 +1393,7 @@
                             </div>
                             <h4>Auto-Rigging</h4>
                             <p>Automatically rig characters for animation with AI assistance</p>
-                            <button class="upload-btn" onclick="openAIRigging()">Try Now</button>
+                            <button class="upload-btn" disabled>Coming soon</button>
                         </div>
                     </div>
                 </section>
@@ -1366,7 +1402,7 @@
             <!-- Profile View -->
             <div id="profile-view" class="view hidden">
                 <div class="profile-header">
-                    <img id="profile-pic" class="profile-pic" src="https://via.placeholder.com/100" alt="Profile Picture">
+                    <img id="profile-pic" class="profile-pic" alt="Profile picture">
                     <h2 id="profile-name" class="profile-name">Username</h2>
                     <p id="profile-role" class="profile-role">Artist</p>
                     <p id="profile-bio" class="profile-bio">No bio yet. Click edit to add one.</p>
@@ -1381,12 +1417,12 @@
                             <div class="stat-label">Likes</div>
                         </div>
                         <div class="stat">
-                            <div class="stat-value" id="stat-followers">0</div>
-                            <div class="stat-label">Followers</div>
+                            <div class="stat-value" id="stat-comments">0</div>
+                            <div class="stat-label">Comments</div>
                         </div>
                     </div>
                     
-                    <button class="nav-btn" style="margin-top: 20px;" onclick="editProfile()">
+                    <button class="nav-btn" style="margin-top: 20px;" data-action="editProfile">
                         <i class="fas fa-edit"></i> Edit Profile
                     </button>
                 </div>
@@ -1401,6 +1437,7 @@
             <div id="portfolio-view" class="view hidden">
                 <div class="upload-form">
                     <h2 style="margin-bottom: 20px;">Upload New Portfolio</h2>
+                    <p id="upload-notice" class="error hidden" style="margin-bottom: 15px;">Only creator accounts can upload. Sign up with the Creator account type to share your work.</p>
                     
                     <div class="form-group">
                         <label for="portfolio-title">Title</label>
@@ -1435,22 +1472,23 @@
                         <input type="text" id="portfolio-tags" placeholder="e.g., fantasy, character, model">
                     </div>
                     
-                    <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+                    <div class="upload-area" id="upload-area" data-action="pickFile">
                         <div class="upload-icon">
                             <i class="fas fa-cloud-upload-alt"></i>
                         </div>
-                        <p>Drag and drop your 3D/2D files here or click to browse</p>
-                        <p style="font-size: 14px; color: var(--text-light);">Supported formats: .glb, .gltf, .obj, .fbx, .png, .jpg, .jpeg</p>
-                        <input type="file" id="file-input" multiple accept=".glb,.gltf,.obj,.fbx,.png,.jpg,.jpeg" style="display: none;">
-                        <button class="upload-btn">
-                            <i class="fas fa-folder-open"></i> Choose Files
+                        <p>Drag and drop your 3D/2D file here or click to browse</p>
+                        <p style="font-size: 14px; color: var(--text-light);">Supported formats: .glb, .gltf, .obj, .fbx, .png, .jpg, .jpeg, .gif (up to 10 MB)</p>
+                        <input type="file" id="file-input" accept=".glb,.gltf,.obj,.fbx,.png,.jpg,.jpeg,.gif" style="display: none;">
+                        <p id="file-name" style="font-weight: 500;"></p>
+                        <button class="upload-btn" type="button">
+                            <i class="fas fa-folder-open"></i> Choose File
                         </button>
                         <div class="progress-bar">
                             <div class="progress-fill" id="progress-fill"></div>
                         </div>
                     </div>
                     
-                    <button class="auth-btn" onclick="uploadPortfolio()">
+                    <button class="auth-btn" data-action="upload">
                         <i class="fas fa-upload"></i> Upload Portfolio
                     </button>
                 </div>
@@ -1464,85 +1502,27 @@
                     <div class="conversations-sidebar">
                         <div class="conversations-header">
                             <h3>Conversations</h3>
-                            <button class="nav-btn" style="margin-left: auto;">
-                                <i class="fas fa-plus"></i>
-                            </button>
                         </div>
-                        
+
                         <div class="conversations-search">
-                            <input type="text" placeholder="Search conversations...">
+                            <input type="text" id="conversation-search" placeholder="Search conversations..." aria-label="Search conversations">
                         </div>
-                        
-                        <div class="conversations-list">
-                            <div class="conversation-item active">
-                                <div class="conversation-avatar">JD</div>
-                                <div class="conversation-info">
-                                    <div class="conversation-name">John Designer</div>
-                                    <div class="conversation-preview">Hi, I'm interested in your dragon model...</div>
-                                </div>
-                                <div class="conversation-time">2h ago</div>
-                            </div>
-                            
-                            <div class="conversation-item">
-                                <div class="conversation-avatar">AS</div>
-                                <div class="conversation-info">
-                                    <div class="conversation-name">Alice Sculptor</div>
-                                    <div class="conversation-preview">Thanks for the quick response!</div>
-                                </div>
-                                <div class="conversation-time">1d ago</div>
-                            </div>
-                            
-                            <div class="conversation-item">
-                                <div class="conversation-avatar">MR</div>
-                                <div class="conversation-info">
-                                    <div class="conversation-name">Mike Render</div>
-                                    <div class="conversation-preview">Can you share the texture files?</div>
-                                </div>
-                                <div class="conversation-time">3d ago</div>
-                            </div>
-                        </div>
+
+                        <div class="conversations-list" id="conversations-list"></div>
                     </div>
-                    
+
                     <div class="messaging-area">
-                        <div class="message-header">
-                            <div class="conversation-avatar">JD</div>
+                        <div class="message-header" id="conversation-header">
                             <div class="conversation-info">
-                                <div class="conversation-name">John Designer</div>
-                                <div class="conversation-preview">Online</div>
-                            </div>
-                            <button class="nav-btn" style="margin-left: auto;">
-                                <i class="fas fa-phone"></i>
-                            </button>
-                            <button class="nav-btn">
-                                <i class="fas fa-video"></i>
-                            </button>
-                        </div>
-                        
-                        <div class="message-list" id="message-list">
-                            <div class="message received">
-                                <div>Hi, I'm interested in your dragon model. Do you offer any customization services?</div>
-                                <div class="message-time">10:24 AM</div>
-                            </div>
-                            
-                            <div class="message sent">
-                                <div>Hello! Yes, I do offer customization. What did you have in mind?</div>
-                                <div class="message-time">10:26 AM</div>
-                            </div>
-                            
-                            <div class="message received">
-                                <div>I'd like to change the color scheme to match my game's aesthetic. Could you make it more ice-themed?</div>
-                                <div class="message-time">10:28 AM</div>
-                            </div>
-                            
-                            <div class="message sent">
-                                <div>Absolutely! I can create an ice variant with blue/white coloring and frost effects. Would you like me to prepare a quote?</div>
-                                <div class="message-time">10:30 AM</div>
+                                <div class="conversation-preview">Choose a conversation</div>
                             </div>
                         </div>
-                        
+
+                        <div class="message-list" id="message-list" aria-live="polite"></div>
+
                         <div class="message-input-area">
-                            <input type="text" class="message-input" id="message-text" placeholder="Type your message...">
-                            <button class="send-btn" onclick="sendMessage()">
+                            <input type="text" class="message-input" id="message-text" placeholder="Type your message..." aria-label="Message" maxlength="1000" disabled>
+                            <button class="send-btn" data-action="sendMessage" aria-label="Send message">
                                 <i class="fas fa-paper-plane"></i>
                             </button>
                         </div>
@@ -1554,42 +1534,10 @@
             <div id="orders-view" class="view hidden">
                 <h2 style="margin-bottom: 20px;">Order Management</h2>
                 
-                <div class="orders-container">
-                    <div class="order-tabs">
-                        <button class="order-tab active">Active Orders</button>
-                        <button class="order-tab">Completed</button>
-                        <button class="order-tab">Cancelled</button>
-                    </div>
-                    
-                    <div class="orders-list">
-                        <div class="order-card">
-                            <div class="order-info">
-                                <h4>Fantasy Dragon Customization</h4>
-                                <p>Order #12345 • John Designer</p>
-                                <p>Placed on Oct 15, 2023</p>
-                            </div>
-                            <div class="order-actions">
-                                <span class="order-status status-pending">In Progress</span>
-                                <button class="nav-btn" style="margin-top: 10px;">
-                                    <i class="fas fa-comment"></i> Message
-                                </button>
-                            </div>
-                        </div>
-                        
-                        <div class="order-card">
-                            <div class="order-info">
-                                <h4>Sci-Fi Spaceship</h4>
-                                <p>Order #12344 • Sarah Developer</p>
-                                <p>Placed on Oct 12, 2023</p>
-                            </div>
-                            <div class="order-actions">
-                                <span class="order-status status-completed">Completed</span>
-                                <button class="nav-btn" style="margin-top: 10px;">
-                                    <i class="fas fa-comment"></i> Message
-                                </button>
-                            </div>
-                        </div>
-                    </div>
+                <div class="orders-container" style="text-align: center; padding: 40px; color: var(--text-light);">
+                    <i class="fas fa-shopping-bag" style="font-size: 48px; margin-bottom: 15px;"></i>
+                    <h3>Purchasing is coming soon</h3>
+                    <p>For now, message a creator to arrange a purchase or a custom piece.</p>
                 </div>
             </div>
         </div>
@@ -1598,885 +1546,11 @@
     <!-- Toast Container -->
     <div id="toast-container"></div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.5/socket.io.js"></script>
-    <script>
-        // Global variables
-        let currentUser = null;
-        let currentView = 'feed';
-        let socket;
-        let scene, camera, renderer, controls;
-        let currentPortfolios = [];
-        let currentFilter = '3D';
-        let currentSort = 'recent';
-        let selectedConversation = null;
-
-        // Demo 3D models data
-        const demoModels = [
-            {
-                id: 1,
-                title: "Fantasy Dragon",
-                description: "A majestic fantasy dragon with detailed scales and wings. Perfect for game characters or animations.",
-                price: 49.99,
-                category: "Characters",
-                dimension: "3D",
-                tags: "fantasy,dragon,creature,mythical",
-                likes: 42,
-                created_at: "2023-10-15T14:30:00Z",
-                model_type: "character"
-            },
-            {
-                id: 2,
-                title: "Sci-Fi Space Station",
-                description: "Detailed sci-fi space station with modular design. Includes interior and exterior models.",
-                price: 79.99,
-                category: "Environments",
-                dimension: "3D",
-                tags: "sci-fi,space,futuristic,environment",
-                likes: 28,
-                created_at: "2023-10-12T09:15:00Z",
-                model_type: "environment"
-            },
-            {
-                id: 3,
-                title: "Medieval Sword",
-                description: "Highly detailed medieval sword with PBR materials. Game-ready with optimized topology.",
-                price: 19.99,
-                category: "Props",
-                dimension: "3D",
-                tags: "weapon,medieval,fantasy,prop",
-                likes: 15,
-                created_at: "2023-10-10T16:45:00Z",
-                model_type: "prop"
-            }
-        ];
-
-        // Initialize app
-        document.addEventListener('DOMContentLoaded', () => {
-            checkAuth();
-            setupEventListeners();
-            initializeTheme();
-        });
-
-        // Theme Management
-        function initializeTheme() {
-            const themeToggle = document.getElementById('theme-toggle');
-            const themeIcon = themeToggle.querySelector('i');
-            
-            // Check for saved theme or prefer color scheme
-            const savedTheme = localStorage.getItem('theme') || 
-                              (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-            
-            // Apply the saved theme
-            document.documentElement.setAttribute('data-theme', savedTheme);
-            updateThemeIcon(savedTheme);
-            
-            // Toggle theme
-            themeToggle.addEventListener('click', () => {
-                const currentTheme = document.documentElement.getAttribute('data-theme');
-                const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-                
-                document.documentElement.setAttribute('data-theme', newTheme);
-                localStorage.setItem('theme', newTheme);
-                updateThemeIcon(newTheme);
-            });
-            
-            function updateThemeIcon(theme) {
-                themeIcon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
-            }
-        }
-
-        // Mobile Menu Toggle
-        function setupEventListeners() {
-            const mobileMenuBtn = document.getElementById('mobile-menu-btn');
-            const navButtons = document.getElementById('nav-buttons');
-            
-            mobileMenuBtn.addEventListener('click', () => {
-                navButtons.classList.toggle('active');
-                mobileMenuBtn.querySelector('i').className = 
-                    navButtons.classList.contains('active') ? 'fas fa-times' : 'fas fa-bars';
-            });
-            
-            // Search functionality
-            document.getElementById('search').addEventListener('input', debounce(searchPortfolios, 300));
-            
-            // File upload drag and drop
-            const uploadArea = document.getElementById('upload-area');
-            uploadArea.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                uploadArea.classList.add('dragover');
-            });
-            
-            uploadArea.addEventListener('dragleave', () => {
-                uploadArea.classList.remove('dragover');
-            });
-            
-            uploadArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                uploadArea.classList.remove('dragover');
-                const files = e.dataTransfer.files;
-                document.getElementById('file-input').files = files;
-                showToast('Files selected', 'success');
-            });
-            
-            // Message sending
-            document.getElementById('message-text').addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') {
-                    sendMessage();
-                }
-            });
-
-            // Order tabs
-            const orderTabs = document.querySelectorAll('.order-tab');
-            orderTabs.forEach(tab => {
-                tab.addEventListener('click', () => {
-                    orderTabs.forEach(t => t.classList.remove('active'));
-                    tab.classList.add('active');
-                });
-            });
-
-            // Conversation selection
-            const conversationItems = document.querySelectorAll('.conversation-item');
-            conversationItems.forEach(item => {
-                item.addEventListener('click', () => {
-                    conversationItems.forEach(i => i.classList.remove('active'));
-                    item.classList.add('active');
-                    selectedConversation = {
-                        id: 1,
-                        otherUser: { id: 2, username: 'John Designer' }
-                    };
-                });
-            });
-        }
-
-        // Debounce function for search
-        function debounce(func, wait) {
-            let timeout;
-            return function executedFunction(...args) {
-                const later = () => {
-                    clearTimeout(timeout);
-                    func(...args);
-                };
-                clearTimeout(timeout);
-                timeout = setTimeout(later, wait);
-            };
-        }
-
-        // Check authentication
-        async function checkAuth() {
-            const token = localStorage.getItem('token');
-            if (token) {
-                try {
-                    document.getElementById('loading-spinner').classList.remove('hidden');
-                    
-                    // Simulate API call
-                    setTimeout(() => {
-                        currentUser = {
-                            id: 1,
-                            username: 'DemoUser',
-                            email: 'demo@example.com',
-                            accountType: 'seller',
-                            bio: '3D artist and enthusiast',
-                            profile_pic: 'https://via.placeholder.com/100'
-                        };
-                        document.getElementById('auth-modal').classList.add('hidden');
-                        document.getElementById('app').classList.remove('hidden');
-                        initSocket();
-                        loadView();
-                        document.getElementById('loading-spinner').classList.add('hidden');
-                    }, 1000);
-                } catch (err) {
-                    showAuthModal();
-                }
-            } else {
-                showAuthModal();
-            }
-        }
-
-        // Show auth modal
-        function showAuthModal() {
-            document.getElementById('auth-modal').classList.remove('hidden');
-            document.getElementById('app').classList.add('hidden');
-        }
-
-        // Close auth modal
-        function closeAuthModal() {
-            document.getElementById('auth-modal').classList.add('hidden');
-        }
-
-        // Initialize Socket.io
-        function initSocket() {
-            // Simulate socket connection
-            socket = {
-                emit: (event, data) => console.log('Socket emit:', event, data),
-                on: (event, callback) => {
-                    if (event === 'receiveMessage') {
-                        // Simulate receiving a message after 5 seconds
-                        setTimeout(() => {
-                            callback({
-                                id: Date.now(),
-                                sender_id: 2,
-                                senderName: 'OtherUser',
-                                text: 'Hello! I like your portfolio work.',
-                                created_at: new Date().toISOString()
-                            });
-                        }, 5000);
-                    }
-                },
-                disconnect: () => console.log('Socket disconnected')
-            };
-        }
-
-        // Switch views
-        function switchView(view) {
-            currentView = view;
-            document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
-            document.getElementById(view + '-view').classList.remove('hidden');
-            
-            // Update active nav button
-            document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-            
-            // Close mobile menu if open
-            const navButtons = document.getElementById('nav-buttons');
-            if (navButtons.classList.contains('active')) {
-                navButtons.classList.remove('active');
-                document.getElementById('mobile-menu-btn').querySelector('i').className = 'fas fa-bars';
-            }
-            
-            loadView();
-        }
-
-        // Load current view content
-        async function loadView() {
-            if (currentView === 'feed') {
-                await loadPortfolios();
-            } else if (currentView === 'profile') {
-                loadProfile();
-            } else if (currentView === 'portfolio') {
-                // Portfolio upload view is static
-            } else if (currentView === 'messages') {
-                // Messages view is already populated
-            }
-        }
-
-        // Load portfolios
-        async function loadPortfolios() {
-            try {
-                document.getElementById('loading-spinner').classList.remove('hidden');
-                // Use demo data
-                currentPortfolios = demoModels;
-                displayPortfolios(currentPortfolios);
-            } catch (err) {
-                console.error('Error loading portfolios:', err);
-                showToast('Error loading portfolios', 'error');
-            } finally {
-                document.getElementById('loading-spinner').classList.add('hidden');
-            }
-        }
-
-        // Display portfolios
-        function displayPortfolios(portfolios) {
-            const grid = document.getElementById('portfolio-grid');
-            
-            if (portfolios.length === 0) {
-                grid.innerHTML = `
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-light);">
-                        <i class="fas fa-box-open" style="font-size: 48px; margin-bottom: 15px;"></i>
-                        <h3>No portfolios found</h3>
-                        <p>Try adjusting your search or filters</p>
-                    </div>
-                `;
-                return;
-            }
-            
-            grid.innerHTML = '';
-            portfolios.forEach(portfolio => {
-                const card = document.createElement('div');
-                card.className = 'portfolio-card animate';
-                card.innerHTML = `
-                    <div class="portfolio-image">
-                        <i class="fas fa-${portfolio.dimension === '3D' ? 'cube' : 'image'}"></i>
-                        <div class="portfolio-badge">${portfolio.dimension}</div>
-                    </div>
-                    <div class="portfolio-info">
-                        <div class="portfolio-title">${portfolio.title}</div>
-                        <div class="portfolio-description">${portfolio.description}</div>
-                        <div class="portfolio-meta">
-                            <span class="portfolio-price">$${parseFloat(portfolio.price).toFixed(2)}</span>
-                            <div class="portfolio-tags">
-                                ${portfolio.tags.split(',').map(tag => 
-                                    `<span class="tag">${tag.trim()}</span>`
-                                ).join('')}
-                            </div>
-                        </div>
-                        <div class="social-actions">
-                            <button class="like-btn" onclick="event.stopPropagation(); toggleLike(${portfolio.id})">
-                                <i class="far fa-heart"></i> <span id="likes-${portfolio.id}">${portfolio.likes}</span>
-                            </button>
-                            <button class="comment-btn" onclick="event.stopPropagation(); showComments(${portfolio.id})">
-                                <i class="far fa-comment"></i> <span id="comments-count-${portfolio.id}">0</span>
-                            </button>
-                        </div>
-                    </div>
-                `;
-                card.onclick = () => viewPortfolio(portfolio);
-                grid.appendChild(card);
-            });
-        }
-
-        // Search portfolios
-        function searchPortfolios() {
-            const query = document.getElementById('search').value.toLowerCase();
-            if (!query) {
-                displayPortfolios(currentPortfolios);
-                return;
-            }
-            
-            const filtered = currentPortfolios.filter(p => 
-                p.title.toLowerCase().includes(query) || 
-                p.description.toLowerCase().includes(query) ||
-                p.tags.toLowerCase().includes(query)
-            );
-            displayPortfolios(filtered);
-        }
-
-        // Filter by dimension
-        function filterByDimension(dimension) {
-            currentFilter = dimension;
-            
-            // Update active filter button
-            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-            
-            const filtered = dimension === 'all' ? 
-                currentPortfolios : 
-                currentPortfolios.filter(p => p.dimension === dimension);
-            displayPortfolios(filtered);
-        }
-
-        // Sort portfolios
-        function sortPortfolios(sortBy) {
-            currentSort = sortBy;
-            
-            // Update active sort button
-            document.querySelectorAll('.sort-btn').forEach(btn => btn.classList.remove('active'));
-            event.target.classList.add('active');
-            
-            let sorted = [...currentPortfolios];
-            if (sortBy === 'popularity') {
-                sorted.sort((a, b) => b.likes - a.likes);
-            } else {
-                sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-            }
-            displayPortfolios(sorted);
-        }
-
-        // View portfolio in 3D viewer
-        function viewPortfolio(portfolio) {
-            document.getElementById('viewer-modal').classList.remove('hidden');
-            init3DViewer(portfolio);
-        }
-
-        // Initialize 3D viewer with demo models
-        function init3DViewer(portfolio) {
-            const canvas = document.getElementById('viewer-canvas');
-            scene = new THREE.Scene();
-            camera = new THREE.PerspectiveCamera(75, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-            renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-            renderer.setClearColor(0x222222);
-
-            // Add lighting
-            const ambientLight = new THREE.AmbientLight(0x404040, 0.6);
-            scene.add(ambientLight);
-            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
-            directionalLight.position.set(1, 1, 1);
-            scene.add(directionalLight);
-
-            // Create different demo models based on portfolio type
-            let model;
-            switch(portfolio.model_type) {
-                case 'character':
-                    // Create a character-like model (simplified dragon)
-                    const bodyGeometry = new THREE.SphereGeometry(1, 16, 16);
-                    const bodyMaterial = new THREE.MeshPhongMaterial({ 
-                        color: 0x667eea,
-                        shininess: 100
-                    });
-                    model = new THREE.Mesh(bodyGeometry, bodyMaterial);
-                    
-                    // Add wings
-                    const wingGeometry = new THREE.PlaneGeometry(2, 1);
-                    const wingMaterial = new THREE.MeshPhongMaterial({ 
-                        color: 0x764ba2,
-                        side: THREE.DoubleSide
-                    });
-                    const leftWing = new THREE.Mesh(wingGeometry, wingMaterial);
-                    leftWing.rotation.z = Math.PI / 4;
-                    leftWing.position.set(-1, 0.5, 0);
-                    model.add(leftWing);
-                    
-                    const rightWing = new THREE.Mesh(wingGeometry, wingMaterial);
-                    rightWing.rotation.z = -Math.PI / 4;
-                    rightWing.position.set(1, 0.5, 0);
-                    model.add(rightWing);
-                    break;
-                    
-                case 'environment':
-                    // Create environment model (space station)
-                    const stationGeometry = new THREE.TorusGeometry(2, 0.5, 16, 100);
-                    const stationMaterial = new THREE.MeshPhongMaterial({ 
-                        color: 0x888888,
-                        shininess: 30
-                    });
-                    model = new THREE.Mesh(stationGeometry, stationMaterial);
-                    break;
-                    
-                case 'prop':
-                    // Create weapon model (sword)
-                    const bladeGeometry = new THREE.BoxGeometry(0.2, 3, 0.1);
-                    const bladeMaterial = new THREE.MeshPhongMaterial({ 
-                        color: 0xcccccc,
-                        shininess: 300
-                    });
-                    const blade = new THREE.Mesh(bladeGeometry, bladeMaterial);
-                    
-                    const hiltGeometry = new THREE.BoxGeometry(0.4, 0.5, 0.4);
-                    const hiltMaterial = new THREE.MeshPhongMaterial({ 
-                        color: 0x8B4513
-                    });
-                    const hilt = new THREE.Mesh(hiltGeometry, hiltMaterial);
-                    hilt.position.y = -1.8;
-                    
-                    model = new THREE.Group();
-                    model.add(blade);
-                    model.add(hilt);
-                    break;
-                    
-                default:
-                    // Default cube
-                    const geometry = new THREE.BoxGeometry(1, 1, 1);
-                    const material = new THREE.MeshPhongMaterial({ 
-                        color: 0x667eea,
-                        shininess: 100
-                    });
-                    model = new THREE.Mesh(geometry, material);
-            }
-
-            scene.add(model);
-
-            // Add a ground plane
-            const planeGeometry = new THREE.PlaneGeometry(10, 10);
-            const planeMaterial = new THREE.MeshPhongMaterial({ 
-                color: 0x444444,
-                side: THREE.DoubleSide
-            });
-            const plane = new THREE.Mesh(planeGeometry, planeMaterial);
-            plane.rotation.x = Math.PI / 2;
-            plane.position.y = -2;
-            scene.add(plane);
-
-            camera.position.z = 5;
-
-            // Simple mouse controls
-            let mouseX = 0, mouseY = 0;
-            let isDragging = false;
-            
-            canvas.addEventListener('mousedown', () => isDragging = true);
-            canvas.addEventListener('mouseup', () => isDragging = false);
-            canvas.addEventListener('mousemove', (event) => {
-                if (isDragging) {
-                    mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-                    mouseY = -(event.clientY / window.innerHeight) * 2 + 1;
-                }
-            });
-
-            // Animation loop
-            function animate() {
-                requestAnimationFrame(animate);
-                
-                // Rotate based on mouse position
-                if (model && isDragging) {
-                    model.rotation.y += mouseX * 0.05;
-                    model.rotation.x += mouseY * 0.05;
-                } else if (model) {
-                    model.rotation.y += 0.01;
-                }
-                
-                renderer.render(scene, camera);
-            }
-            animate();
-
-            // Handle window resize
-            window.addEventListener('resize', () => {
-                camera.aspect = canvas.clientWidth / canvas.clientHeight;
-                camera.updateProjectionMatrix();
-                renderer.setSize(canvas.clientWidth, canvas.clientHeight);
-            });
-        }
-
-        // Close 3D viewer
-        function closeViewer() {
-            document.getElementById('viewer-modal').classList.add('hidden');
-            if (renderer) {
-                renderer.dispose();
-            }
-        }
-
-        // Load profile
-        function loadProfile() {
-            document.getElementById('profile-name').textContent = currentUser.username;
-            document.getElementById('profile-role').textContent = currentUser.accountType === 'seller' ? 'Creator' : 'Artist';
-            document.getElementById('profile-bio').textContent = currentUser.bio || 'No bio yet. Click edit to add one.';
-            document.getElementById('profile-pic').src = currentUser.profile_pic || 'https://via.placeholder.com/100';
-            
-            // Placeholder stats
-            document.getElementById('stat-portfolios').textContent = '3';
-            document.getElementById('stat-likes').textContent = '127';
-            document.getElementById('stat-followers').textContent = '89';
-            
-            loadUserPortfolios();
-        }
-
-        // Load user portfolios
-        async function loadUserPortfolios() {
-            try {
-                // Use first 3 demo models as user portfolios
-                const userPortfolios = demoModels.slice(0, 3);
-                const grid = document.getElementById('user-portfolios');
-                grid.innerHTML = '';
-                
-                if (userPortfolios.length === 0) {
-                    grid.innerHTML = `
-                        <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--text-light);">
-                            <i class="fas fa-upload" style="font-size: 48px; margin-bottom: 15px;"></i>
-                            <h3>No portfolios yet</h3>
-                            <p>Upload your first portfolio to get started</p>
-                            <button class="nav-btn" style="margin-top: 15px;" onclick="switchView('portfolio')">
-                                <i class="fas fa-upload"></i> Upload Portfolio
-                            </button>
-                        </div>
-                    `;
-                    return;
-                }
-                
-                userPortfolios.forEach(portfolio => {
-                    const card = document.createElement('div');
-                    card.className = 'portfolio-card';
-                    card.innerHTML = `
-                        <div class="portfolio-image">
-                            <i class="fas fa-${portfolio.dimension === '3D' ? 'cube' : 'image'}"></i>
-                            <div class="portfolio-badge">${portfolio.dimension}</div>
-                        </div>
-                        <div class="portfolio-info">
-                            <div class="portfolio-title">${portfolio.title}</div>
-                            <div class="portfolio-price">$${parseFloat(portfolio.price).toFixed(2)}</div>
-                        </div>
-                    `;
-                    card.onclick = () => viewPortfolio(portfolio);
-                    grid.appendChild(card);
-                });
-            } catch (err) {
-                console.error('Error loading user portfolios:', err);
-                showToast('Error loading your portfolios', 'error');
-            }
-        }
-
-        // Edit profile
-        function editProfile() {
-            const newBio = prompt('Enter new bio:', currentUser.bio || '');
-            if (newBio !== null) {
-                updateProfile({ bio: newBio });
-            }
-        }
-
-        // Update profile
-        async function updateProfile(updates) {
-            try {
-                // Simulate API call
-                setTimeout(() => {
-                    Object.assign(currentUser, updates);
-                    loadProfile();
-                    showToast('Profile updated successfully', 'success');
-                }, 500);
-            } catch (err) {
-                console.error('Error updating profile:', err);
-                showToast('Error updating profile', 'error');
-            }
-        }
-
-        // Upload portfolio
-        async function uploadPortfolio() {
-            const title = document.getElementById('portfolio-title').value;
-            const description = document.getElementById('portfolio-description').value;
-            const price = document.getElementById('portfolio-price').value;
-            const category = document.getElementById('portfolio-category').value;
-            const dimension = document.getElementById('portfolio-dimension').value;
-            const tags = document.getElementById('portfolio-tags').value;
-
-            if (!title || !price || !category) {
-                showToast('Please fill all required fields', 'warning');
-                return;
-            }
-
-            // Show upload progress
-            const progressFill = document.getElementById('progress-fill');
-            progressFill.style.width = '0%';
-
-            // Simulate upload process
-            let progress = 0;
-            const interval = setInterval(() => {
-                progress += 5;
-                progressFill.style.width = `${progress}%`;
-                if (progress >= 100) {
-                    clearInterval(interval);
-                    
-                    // Add new portfolio to demo data
-                    const newPortfolio = {
-                        id: demoModels.length + 1,
-                        title,
-                        description,
-                        price: parseFloat(price),
-                        category,
-                        dimension,
-                        tags,
-                        likes: 0,
-                        created_at: new Date().toISOString(),
-                        model_type: 'custom'
-                    };
-                    
-                    demoModels.unshift(newPortfolio);
-                    currentPortfolios = demoModels;
-                    
-                    showToast('Portfolio uploaded successfully!', 'success');
-                    
-                    // Reset form
-                    document.getElementById('portfolio-title').value = '';
-                    document.getElementById('portfolio-description').value = '';
-                    document.getElementById('portfolio-price').value = '';
-                    document.getElementById('portfolio-category').value = '';
-                    document.getElementById('portfolio-tags').value = '';
-                    document.getElementById('file-input').value = '';
-                    progressFill.style.width = '0%';
-                    
-                    setTimeout(() => {
-                        switchView('profile');
-                    }, 1500);
-                }
-            }, 100);
-        }
-
-        // Toggle like
-        async function toggleLike(portfolioId) {
-            try {
-                const portfolio = demoModels.find(p => p.id === portfolioId);
-                if (portfolio) {
-                    portfolio.likes += 1;
-                    document.getElementById(`likes-${portfolioId}`).textContent = portfolio.likes;
-                    const likeBtn = document.querySelector(`#likes-${portfolioId}`).closest('.like-btn');
-                    likeBtn.classList.add('liked');
-                    likeBtn.querySelector('i').classList.replace('far', 'fas');
-                    showToast('Liked portfolio!', 'success');
-                }
-            } catch (err) {
-                console.error('Error toggling like:', err);
-            }
-        }
-
-        // Send message
-        function sendMessage() {
-            if (!selectedConversation) {
-                showToast('Please select a conversation first', 'warning');
-                return;
-            }
-            
-            const input = document.getElementById('message-text');
-            if (input.value.trim()) {
-                const text = input.value.trim();
-                const messageList = document.getElementById('message-list');
-                
-                // Display sent message immediately
-                const messageElement = document.createElement('div');
-                messageElement.className = 'message sent';
-                messageElement.innerHTML = `
-                    <div>${text}</div>
-                    <div class="message-time">Just now</div>
-                `;
-                messageList.appendChild(messageElement);
-                
-                // Simulate response after 1-3 seconds
-                setTimeout(() => {
-                    const responses = [
-                        "That's interesting! Tell me more.",
-                        "I'd love to collaborate on a project sometime.",
-                        "Your work is really inspiring.",
-                        "Do you have any tips for beginners?",
-                        "What software do you recommend for 3D modeling?"
-                    ];
-                    
-                    const randomResponse = responses[Math.floor(Math.random() * responses.length)];
-                    
-                    const replyElement = document.createElement('div');
-                    replyElement.className = 'message received';
-                    replyElement.innerHTML = `
-                        <div>${randomResponse}</div>
-                        <div class="message-time">Just now</div>
-                    `;
-                    messageList.appendChild(replyElement);
-                    messageList.scrollTop = messageList.scrollHeight;
-                }, 1000 + Math.random() * 2000);
-                
-                input.value = '';
-                messageList.scrollTop = messageList.scrollHeight;
-            }
-        }
-
-        // AI Feature Functions
-        function openAIModelGenerator() {
-            showToast('AI Model Generator launched! Describe what you want to create.', 'info');
-        }
-
-        function openAITexturing() {
-            showToast('AI Texturing tool opened. Upload your model to generate textures.', 'info');
-        }
-
-        function openAIStyleTransfer() {
-            showToast('AI Style Transfer activated. Choose a style to apply to your model.', 'info');
-        }
-
-        function openAIRigging() {
-            showToast('AI Auto-Rigging started. Upload your character model to begin.', 'info');
-        }
-
-        // Switch auth tabs
-        function switchTab(tab) {
-            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelector(`.tab-btn[onclick="switchTab('${tab}')"]`).classList.add('active');
-            if (tab === 'login') {
-                document.getElementById('login-form').classList.remove('hidden');
-                document.getElementById('signup-form').classList.add('hidden');
-            } else {
-                document.getElementById('login-form').classList.add('hidden');
-                document.getElementById('signup-form').classList.remove('hidden');
-            }
-        }
-
-        // Login
-        async function login() {
-            const email = document.getElementById('login-email').value;
-            const password = document.getElementById('login-password').value;
-            const errorDiv = document.getElementById('login-error');
-            errorDiv.textContent = '';
-
-            try {
-                // Simulate API call
-                setTimeout(() => {
-                    if (email && password) {
-                        currentUser = {
-                            id: 1,
-                            username: 'DemoUser',
-                            email: email,
-                            accountType: 'seller',
-                            bio: '3D artist and enthusiast',
-                            profile_pic: 'https://via.placeholder.com/100'
-                        };
-                        localStorage.setItem('token', 'demo-token');
-                        document.getElementById('auth-modal').classList.add('hidden');
-                        document.getElementById('app').classList.remove('hidden');
-                        initSocket();
-                        loadView();
-                        showToast(`Welcome back, ${currentUser.username}!`, 'success');
-                    } else {
-                        errorDiv.textContent = 'Please enter both email and password';
-                    }
-                }, 1000);
-            } catch (err) {
-                errorDiv.textContent = 'Network error';
-            }
-        }
-
-        // Signup
-        async function signup() {
-            const username = document.getElementById('signup-username').value;
-            const email = document.getElementById('signup-email').value;
-            const password = document.getElementById('signup-password').value;
-            const accountType = document.getElementById('signup-account-type').value;
-            const bio = document.getElementById('signup-bio').value;
-            const errorDiv = document.getElementById('signup-error');
-            errorDiv.textContent = '';
-
-            try {
-                // Simulate API call
-                setTimeout(() => {
-                    if (username && email && password) {
-                        currentUser = {
-                            id: 1,
-                            username: username,
-                            email: email,
-                            accountType: accountType,
-                            bio: bio,
-                            profile_pic: 'https://via.placeholder.com/100'
-                        };
-                        localStorage.setItem('token', 'demo-token');
-                        document.getElementById('auth-modal').classList.add('hidden');
-                        document.getElementById('app').classList.remove('hidden');
-                        initSocket();
-                        loadView();
-                        showToast(`Welcome to Vertex, ${currentUser.username}!`, 'success');
-                    } else {
-                        errorDiv.textContent = 'Please fill all required fields';
-                    }
-                }, 1000);
-            } catch (err) {
-                errorDiv.textContent = 'Network error';
-            }
-        }
-
-        // Logout
-        function logout() {
-            localStorage.removeItem('token');
-            currentUser = null;
-            if (socket) socket.disconnect();
-            document.getElementById('auth-modal').classList.remove('hidden');
-            document.getElementById('app').classList.add('hidden');
-            showToast('You have been logged out', 'info');
-        }
-
-        // Show toast notification
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            toast.className = `toast ${type}`;
-            
-            const icons = {
-                success: 'fas fa-check-circle',
-                error: 'fas fa-exclamation-circle',
-                warning: 'fas fa-exclamation-triangle',
-                info: 'fas fa-info-circle'
-            };
-            
-            toast.innerHTML = `
-                <div class="toast-icon">
-                    <i class="${icons[type]}"></i>
-                </div>
-                <div class="toast-content">
-                    <div class="toast-message">${message}</div>
-                </div>
-                <button class="toast-close" onclick="this.parentElement.remove()">
-                    <i class="fas fa-times"></i>
-                </button>
-            `;
-            
-            container.appendChild(toast);
-            
-            // Auto remove after 5 seconds
-            setTimeout(() => {
-                if (toast.parentElement) {
-                    toast.remove();
-                }
-            }, 5000);
-        }
-    </script>
+    <script src="/vendor/three/build/three.min.js"></script>
+    <script src="/vendor/three/examples/js/controls/OrbitControls.js"></script>
+    <script src="/vendor/three/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="/vendor/three/examples/js/loaders/OBJLoader.js"></script>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
 </body>
 </html>

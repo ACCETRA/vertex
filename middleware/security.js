@@ -44,7 +44,7 @@ const securityHeaders = helmet({
     directives: {
       defaultSrc: ['\'self\''],
       styleSrc: ['\'self\'', '\'unsafe-inline\'', 'https://fonts.googleapis.com', 'https://cdnjs.cloudflare.com'],
-      fontSrc: ['\'self\'', 'https://fonts.gstatic.com'],
+      fontSrc: ['\'self\'', 'https://fonts.gstatic.com', 'https://cdnjs.cloudflare.com'],
       scriptSrc: ['\'self\'', 'https://cdnjs.cloudflare.com'],
       imgSrc: ['\'self\'', 'data:', 'https:', 'blob:'],
       connectSrc: ['\'self\'', 'ws:', 'wss:'],
@@ -65,11 +65,8 @@ const corsOptions = {
     // Allow requests with no origin (mobile apps, etc.)
     if (!origin) return callback(null, true);
 
-    if (allowedOrigins.indexOf(origin) !== -1) {
-      callback(null, true);
-    } else {
-      callback(new Error('Not allowed by CORS'));
-    }
+    // Unlisted origins just get no CORS headers: same-origin requests (the bundled web client) still work, and the browser blocks cross-origin reads.
+    callback(null, allowedOrigins.includes(origin));
   },
   credentials: true,
   optionsSuccessStatus: 200

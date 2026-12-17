@@ -30,4 +30,16 @@ module.exports = [
       },
     },
   },
+  {
+    // Browser client: script tags load three.js and the Socket.io client as globals.
+    files: ['public/**/*.js'],
+    languageOptions: {
+      sourceType: 'script',
+      globals: {
+        ...globals.browser,
+        THREE: 'readonly',
+        io: 'readonly',
+      },
+    },
+  },
 ];

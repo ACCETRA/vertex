@@ -65,6 +65,37 @@ test('public profile lookup works', async () => {
   assert.strictEqual(body.username, 'seller_one');
 });
 
+test('/me restores the session and a bio-only edit keeps the picture', async () => {
+  const me = await api('GET', '/api/auth/me', { token: client.token });
+  assert.strictEqual(me.status, 200);
+  assert.strictEqual(me.body.username, 'client_one');
+  assert.strictEqual(me.body.password, undefined);
+  assert.strictEqual((await api('GET', '/api/auth/me')).status, 401);
+
+  const pic = 'https://example.com/me.png';
+  await api('PUT', '/api/auth/profile', { token: client.token, json: { bio: 'first', profilePic: pic } });
+  await api('PUT', '/api/auth/profile', { token: client.token, json: { bio: 'second' } });
+  const after = await api('GET', '/api/auth/me', { token: client.token });
+  assert.strictEqual(after.body.bio, 'second');
+  assert.strictEqual(after.body.profilePic, pic);
+});
+
+test('the web client and its three.js files are served', async () => {
+  for (const path of ['/', '/app.js', '/vendor/three/build/three.min.js', '/vendor/three/examples/js/loaders/GLTFLoader.js', '/socket.io/socket.io.js']) {
+    assert.strictEqual((await fetch(base + path)).status, 200, path);
+  }
+});
+
+test('requests from an unlisted origin succeed without CORS headers', async () => {
+  const res = await fetch(base + '/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://vertex.example' },
+    body: JSON.stringify({ email: 'nobody@test.dev', password: 'wrong-pass' }),
+  });
+  assert.notStrictEqual(res.status, 500);
+  assert.strictEqual(res.headers.get('access-control-allow-origin'), null);
+});
+
 const uploadForm = (name) => {
   const form = new FormData();
   form.append('title', 'Low-poly chair');
@@ -101,6 +132,11 @@ test('uploaded products persist and are listed', async () => {
 test('likes and comments round-trip', async () => {
   assert.ok((await api('POST', `/api/likes/${productId}`, { token: client.token })).status < 300);
   assert.strictEqual((await api('GET', `/api/likes/${productId}/count`)).body.count, 1);
+  assert.strictEqual((await api('GET', `/api/likes/${productId}/users`)).status, 200);
+  const liked = await api('GET', `/api/likes/user/${client.user.id}/products`, { token: client.token });
+  assert.deepStrictEqual(liked.body.products.map((p) => p.id), [productId]);
+  const file = path.basename(liked.body.products[0].file_path);
+  assert.strictEqual((await fetch(`${base}/uploads/${file}`)).status, 200); // served from UPLOAD_PATH
   const c = await api('POST', `/api/comments/${productId}`, { token: client.token, json: { text: 'Nice topology' } });
   assert.ok(c.status < 300, `got ${c.status}`);
   const comments = await api('GET', `/api/comments/${productId}`);
@@ -116,6 +152,8 @@ test('message conversations only include that pair', async () => {
   const convo = await api('GET', `/api/messages?conversation=${client.user.id}`, { token: seller.token });
   assert.deepStrictEqual(convo.body.messages.map((m) => m.text), ['to seller']);
   assert.strictEqual((await api('PUT', `/api/messages/read/${client.user.id}`, { token: seller.token })).status, 200);
+  const list = await api('GET', '/api/messages/conversations', { token: seller.token });
+  assert.deepStrictEqual(list.body.map((c) => [c.other_user_id, c.last_message]), [[third.user.id, 'from someone else'], [client.user.id, 'to seller']]);
 });
 
 test('sockets require a token and take the sender from it', async () => {

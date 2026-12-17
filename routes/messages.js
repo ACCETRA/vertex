@@ -71,40 +71,22 @@ router.get('/', verifyToken, asyncHandler(async (req, res, next) => {
 router.get('/conversations', verifyToken, asyncHandler(async (req, res, next) => {
   const userId = req.user.id;
 
+  // Each partner once, with the latest message between the pair (highest id, since sent_at ties within a second).
   const query = `
-    SELECT DISTINCT
-      CASE
-        WHEN m.sender_id = ? THEN m.receiver_id
-        ELSE m.sender_id
-      END as other_user_id,
-      u.username,
-      u.bio,
-      u.profile_pic,
-      MAX(m.sent_at) as last_message_time,
-      (
-        SELECT text FROM messages
-        WHERE (sender_id = ? AND receiver_id = other_user_id)
-           OR (sender_id = other_user_id AND receiver_id = ?)
-        ORDER BY sent_at DESC LIMIT 1
-      ) as last_message,
-      (
-        SELECT COUNT(*) FROM messages
-        WHERE receiver_id = ? AND sender_id = other_user_id AND sent_at > COALESCE(
-          (SELECT MAX(sent_at) FROM messages WHERE (sender_id = ? AND receiver_id = other_user_id) OR (sender_id = other_user_id AND receiver_id = ?)),
-          '1970-01-01'
-        )
-      ) as unread_count
-    FROM messages m
-    JOIN users u ON u.id = CASE
-      WHEN m.sender_id = ? THEN m.receiver_id
-      ELSE m.sender_id
-    END
-    WHERE m.sender_id = ? OR m.receiver_id = ?
-    GROUP BY other_user_id, u.username, u.bio, u.profile_pic
-    ORDER BY last_message_time DESC
+    WITH mine AS (
+      SELECT id, text, sent_at, CASE WHEN sender_id = ? THEN receiver_id ELSE sender_id END AS other_user_id
+      FROM messages WHERE sender_id = ? OR receiver_id = ?
+    ), latest AS (
+      SELECT other_user_id, MAX(id) AS last_id FROM mine GROUP BY other_user_id
+    )
+    SELECT l.other_user_id, u.username, u.bio, u.profile_pic, m.text AS last_message, m.sent_at AS last_message_time
+    FROM latest l
+    JOIN mine m ON m.id = l.last_id
+    JOIN users u ON u.id = l.other_user_id
+    ORDER BY l.last_id DESC
   `;
 
-  db.all(query, [userId, userId, userId, userId, userId, userId, userId, userId, userId], (err, conversations) => {
+  db.all(query, [userId, userId, userId], (err, conversations) => {
     if (err) return next(err);
     res.json(conversations);
   });
